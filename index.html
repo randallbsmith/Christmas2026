@@ -78,7 +78,6 @@ h2{font:normal 2.1rem/1.1 Georgia,serif;margin:10px auto}
 .note{font-size:1rem;padding:13px 0 0;border-top:1px solid #ab8d595c;margin:14px auto;color:#84333a}
 .site{display:block;margin:20px auto 0;width:100%;border-radius:40px;background:#98283b;color:white;padding:13px;font-weight:600}
 .site:hover{background:#6b1727}
-.back{color:#215353;min-height:44px;margin:4px auto -8px}
 #body.directory{padding-top:23px}
 .directory h2{font-size:1.7rem}
 .directory p{margin:7px 0 14px}
@@ -465,16 +464,16 @@ const Atlas=(()=>{
    Labels are offset from their anchors to separate neighboring properties. */
 const home={lat:43.0935466,lon:-89.2919192};
 const sites=[
- {name:"Sundara Inn & Spa",short:"Sundara",town:"Wisconsin Dells",street:"920 Canyon Road",zip:"WI 53965",lat:43.5929367,lon:-89.7724925,web:"https://www.sundaraspa.com/",copy:"Spend a quiet afternoon among the pines. Try the Purifying Bath Ritual, then slip into the heated outdoor infinity pool together.",note:"Plan for two nights. Most weekends and some peak dates have a two-night minimum.",wide:[.36,.258],tall:[.217,.236]},
- {name:"Inn at Wawanissee Point",short:"Wawanissee Point",town:"Baraboo",street:"E13609 Tower Road",zip:"WI 53913",lat:43.4297676,lon:-89.6439056,web:"https://innatwawanisseepoint.com/",copy:"Wake up high in the Baraboo Hills. After breakfast, follow the inn’s wooded trails on foot or snowshoes, or head to nearby Devil’s Lake.",note:"Two-night minimum. Call about occasional one-night openings.",wide:[.605,.247],tall:[.69,.234]},
+ {name:"Sundara Inn & Spa",short:"Sundara",town:"Wisconsin Dells",street:"920 Canyon Road",zip:"WI 53965",lat:43.5929367,lon:-89.7724925,web:"https://www.sundaraspa.com/",copy:"Spend a quiet afternoon among the pines. Try the Purifying Bath Ritual, then slip into the heated outdoor infinity pool together.",note:"Plan for two nights. Most weekends and some peak dates have a two-night minimum.",phone:[.175,.222],wide:[.36,.258],tall:[.217,.236]},
+ {name:"Inn at Wawanissee Point",short:"Wawanissee Point",town:"Baraboo",street:"E13609 Tower Road",zip:"WI 53913",lat:43.4297676,lon:-89.6439056,web:"https://innatwawanisseepoint.com/",copy:"Wake up high in the Baraboo Hills. After breakfast, follow the inn’s wooded trails on foot or snowshoes, or head to nearby Devil’s Lake.",note:"Two-night minimum. Call about occasional one-night openings.",phone:[.74,.206],wide:[.605,.247],tall:[.69,.234]},
  {name:"Oak & Ember",short:"Oak & Ember",town:"Wisconsin Dells",street:"3628 WI-13",zip:"WI 53965",lat:43.7287502,lon:-89.8257869,web:"https://stayoakandember.com/",copy:"Pick one of three Nordic-style cabins on 40 wooded acres north of the Dells. The Point has a treetop view, and The Ridge has a cedar hot tub by the pond.",note:"Two-night minimum.",wide:[.365,.091],tall:[.243,.079]},
  {name:"Natura Vue Resort",short:"Natura Vue",town:"Wisconsin Dells",street:"1015 River Road",zip:"WI 53965",lat:43.6316628,lon:-89.7743874,web:"https://www.naturadestinations.com/resorts/natura-vue/",copy:"Watch the Wisconsin River from a riverfront room in downtown Wisconsin Dells. Walk over to The Boathouse for dinner, then warm up in the indoor whirlpools.",wide:[.565,.09],tall:[.707,.079]},
- {name:"Goldmoor Inn",short:"Goldmoor Inn",town:"Galena",street:"9001 W Sand Hill Road",zip:"IL 61036",lat:42.3337872,lon:-90.3970275,web:"https://www.goldmoor.com/",copy:"Just across the Illinois line, a hilltop inn overlooks the Mississippi. Choose a suite, cottage or log cabin with a fireplace, a private whirlpool and breakfast delivered to your door.",wide:[.221,.847],tall:[.225,.862]},
- {name:"Iron Amethyst Inn",short:"Iron Amethyst",town:"Mazomanie",street:"21 S State Street",zip:"WI 53560",lat:43.1773654,lon:-89.7918354,web:"https://ironamethyst.com/",copy:"Settle into a historic mansion by the creek. Book a treatment in the downstairs spa, then visit the speakeasy for cocktails and tapas when it’s open.",wide:[.313,.45],tall:[.215,.389]},
- {name:"The Edgewater",short:"The Edgewater",town:"Madison",street:"1001 Wisconsin Place",zip:"WI 53703",lat:43.0792805,lon:-89.390058,web:"https://www.theedgewater.com/",copy:"Make a vacation of your own city. Stay on Lake Mendota, book a spa treatment and, when the outdoor rink is open, take a spin on the ice together.",wide:[.505,.44],tall:[.355,.516]},
- {name:"Healing Hands Day Spa",short:"Healing Hands",town:"Madison",street:"15 N Butler Street",zip:"WI 53703",lat:43.077215,lon:-89.3814993,web:"https://www.healinghandsdayspa.com/",copy:"Reserve a private wellness room for two, or try the three-hour Personal Wellness Day. The package gives you an hour each for a massage, a facial and a private room.",note:"Call 608-661-3636 to book the day package.",wide:[.716,.674],tall:[.507,.703],spa:true},
+ {name:"Goldmoor Inn",short:"Goldmoor Inn",town:"Galena",street:"9001 W Sand Hill Road",zip:"IL 61036",lat:42.3337872,lon:-90.3970275,web:"https://www.goldmoor.com/",copy:"Just across the Illinois line, a hilltop inn overlooks the Mississippi. Choose a suite, cottage or log cabin with a fireplace, a private whirlpool and breakfast delivered to your door.",phone:[.235,.885],wide:[.221,.847],tall:[.225,.862]},
+ {name:"Iron Amethyst Inn",short:"Iron Amethyst",town:"Mazomanie",street:"21 S State Street",zip:"WI 53560",lat:43.1773654,lon:-89.7918354,web:"https://ironamethyst.com/",copy:"Settle into a historic mansion by the creek. Book a treatment in the downstairs spa, then visit the speakeasy for cocktails and tapas when it’s open.",phone:[.174,.51],wide:[.313,.45],tall:[.215,.389]},
+ {name:"The Edgewater",short:"The Edgewater",town:"Madison",street:"1001 Wisconsin Place",zip:"WI 53703",lat:43.0792805,lon:-89.390058,web:"https://www.theedgewater.com/",copy:"Make a vacation of your own city. Stay on Lake Mendota, book a spa treatment and, when the outdoor rink is open, take a spin on the ice together.",landscape:[.425,.49],phone:[.30,.635],wide:[.505,.44],tall:[.355,.516]},
+ {name:"Healing Hands Day Spa",short:"Healing Hands",town:"Madison",street:"15 N Butler Street",zip:"WI 53703",lat:43.077215,lon:-89.3814993,web:"https://www.healinghandsdayspa.com/",copy:"Reserve a private wellness room for two, or try the three-hour Personal Wellness Day. The package gives you an hour each for a massage, a facial and a private room.",note:"Call 608-661-3636 to book the day package.",phone:[.535,.735],wide:[.716,.674],tall:[.507,.703],spa:true},
  {name:"KOSA Wellness Spa & Retreat",short:"KOSA Spa",town:"Madison",street:"3241 Garver Green, Suite 260",zip:"WI 53704",lat:43.0946044,lon:-89.3341217,web:"https://www.kosaspa.com/",copy:"At the historic Garver Feed Mill, share a private steam and sauna retreat. Try a warm-oil Ayurvedic massage, then settle into the lounge with tea.",wide:[.889,.668],tall:[.815,.655],spa:true},
- {name:"Om Mantra Spa",short:"Om Mantra",town:"Madison",street:"620 Grand Canyon Drive",zip:"WI 53719",lat:43.053965,lon:-89.4982537,web:"https://www.ommantraspa.com/",copy:"Spend a few hours together on Madison’s west side. Choose a side-by-side couples massage or try one of the spa’s organic facials or body treatments.",wide:[.49,.671],tall:[.184,.654],spa:true}
+ {name:"Om Mantra Spa",short:"Om Mantra",town:"Madison",street:"620 Grand Canyon Drive",zip:"WI 53719",lat:43.053965,lon:-89.4982537,web:"https://www.ommantraspa.com/",copy:"Spend a few hours together on Madison’s west side. Choose a side-by-side couples massage or try one of the spa’s organic facials or body treatments.",phone:[.175,.76],wide:[.49,.671],tall:[.184,.654],spa:true}
 ];
 const $=id=>document.getElementById(id), clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const ease=t=>{t=clamp(t);return t*t*(3-2*t)};
@@ -524,8 +523,11 @@ function mapLayout(){
   W=Math.max(1,frame.clientWidth);H=Math.max(1,frame.clientHeight);tall=W/H<1.28;
   cw=tall?clamp(Math.min(W*.342,H*.222),82,181):clamp(Math.min(W*.191,H*.337),78,218);
   pinSize=tall?clamp(Math.min(W*.136,H*.077),43,57):clamp(Math.min(W*.056,H*.099),42,64);
+  // On a narrow phone use the left margin for the western stops, leaving
+  // room between the top stars and the car for the four Wisconsin names.
+  const narrow=tall&&W<525;
   markers=sites.map(p=>{
-    const [fx,fy]=tall?p.tall:p.wide;
+    const [fx,fy]=narrow&&p.phone?p.phone:!tall&&H<260&&p.landscape?p.landscape:tall?p.tall:p.wide;
     let x=fx*W;
     // Stagger the top row on short landscape screens. Keep the next
     // row's labels to the left of the speech bubble on narrow maps.
@@ -542,13 +544,14 @@ function mapLayout(){
   closeSize=Math.min((W-cw)*.4,H*.37,130);
   homeSize=clamp(Math.min(pinSize*1.38,H*.20,W*.17),48,86);
   const gap=cw*.5+homeSize*.5+7;
+  const parkedY=H*(narrow?.48:tall?.503:.467);
   homeSpot=[Math.min(W-14-homeSize/2,W*.788+gap),
-            Math.min(H*(tall?.503:.467),H*.665-(pinSize+homeSize)/2-9)];
-  parking=[homeSpot[0]-gap,H*(tall?.503:.467)];
+            Math.min(parkedY,H*.665-(pinSize+homeSize)/2-9)];
+  parking=[homeSpot[0]-gap,parkedY];
   // Scale both axes together. Keep the Yahara lakes clear of the parked car.
   const ax=clamp(parking[0]-cw*.51-6,W*.43,W*.65);
   const scale=Math.min(360*(ax-W*.078)/1.106,H*.78/(Atlas.world(0,42.333)[1]-Atlas.world(0,43.73)[1]));
-  overview=Atlas.view(W,H,home.lon,home.lat,scale,ax,H*(tall?.451:.463));
+  overview=Atlas.view(W,H,home.lon,home.lat,scale,ax,H*(narrow?.478:tall?.451:.463));
   streetView=Atlas.view(W,H,home.lon,home.lat,40075017*Math.cos(home.lat*Math.PI/180)*Math.min(W/470,H/380));
   origin=chartPosition(home);
   regionalTiles=Atlas.tiles(overview,9);
@@ -566,15 +569,96 @@ function mapLayout(){
   $('street').style.top='calc(50% + '+(cw*.375+10)+'px)';
   base=sizeCanvas(map);trail=sizeCanvas(road);
   background=document.createElement('canvas');neighborhood=document.createElement('canvas');
-  paint(sizeCanvas(background,W,H),false);paint(sizeCanvas(neighborhood,W,H),true);
-  refreshGeography();
+  const captions=[];
   document.querySelectorAll('.stop').forEach((button,i)=>{
     const [x,y]=markers[i];button.style.left=x+'px';button.style.top=y+'px';
     const label=button.querySelector('span');label.hidden=false;const l=label.offsetWidth;
-    label.style.marginLeft=clamp(x,l/2+10,W-l/2-10)-x+'px';
+    const lx=clamp(x,l/2+10,W-l/2-10);
+    label.style.marginLeft=lx-x+'px';
     label.hidden=(!tall&&H<412)||(tall&&H<445);
+    if(!label.hidden){
+      const h=label.offsetHeight||17;
+      captions.push([lx,y+.46*pinSize+h/2,l/2+2,h/2+2])
+    }
   });
+  placeTowns(captions,inset);
+  paint(sizeCanvas(background,W,H),false);paint(sizeCanvas(neighborhood,W,H),true);
+  refreshGeography();
 }
+// A regional name is part of the map. Reserve its space before adding
+// decorations, and draw its text above the thin destination guide lines.
+let townLabels=[];
+function placeTowns(captions,inset){
+  const compact=W<645||H<385;
+  const fs=clamp(Math.min(W*.033,H*.028),compact?12:14,18);
+  const bubble=$('go'),bw=bubble.offsetWidth,bh=bubble.offsetHeight;
+  const bx=parking[0]-inset,by=parking[1]-cw*.415-bh/2;
+  const points=sites.map(chartPosition);
+  const occupied=[
+    ...markers.map(([x,y])=>[x,y,pinSize*.48+1,pinSize*.48+2]),
+    ...captions,...points.map(([x,y])=>[x,y,4,4]),[...origin,4,4],
+    [...homeSpot,homeSize*.55,homeSize*.54],
+    [parking[0],parking[1]-.19*cw,cw*.33+2,cw*.19+2],
+    [parking[0],parking[1]+.126*cw,cw*.5+3,cw*.25+3],
+    [W-111,H-17,108,13]
+  ];
+  const [mx,north]=project(-89.42,43.15);
+  const towns=[
+    ['Madison',mx,north-fs*.8],
+    ['Mazomanie',...project(-89.795,43.176)],
+    ['Baraboo',...project(-89.744,43.471)],
+    [compact?'Dells':'Wisconsin Dells',...project(-89.77,43.626)],
+    ['Galena',...project(-90.429,42.416)]
+  ];
+  townLabels=[];
+  for(const [name,x,y] of towns){
+    const size=fs+(name==='Madison'?2:0);
+    const font='italic bold '+size+'px Georgia,serif';
+    base.font=font;
+    const w=base.measureText(name).width/2+3,h=size*.55+1;
+    let best=null,score=Infinity;
+    // Look near the geographic anchor first. Extend the search on small
+    // screens where the names, stars and the speech bubble share the map.
+    for(let j=0;j<=Math.ceil(H/3);j++){
+      const dy=(j%2?1:-1)*Math.ceil(j/2)*3,cy=y+dy;
+      if(Math.abs(dy)*1.22>=score)break;
+      if(cy<h+7||cy>H-h-7)continue;
+      for(let k=0;k<=Math.ceil(W/1.5);k++){
+        const dx=(k%2?1:-1)*Math.ceil(k/2)*3,cx=x+dx;
+        const cost=Math.hypot(dx,dy*1.22);
+        if(cost>=score)break;
+        if(cx<w+9||cx>W-w-9)continue;
+        if(occupied.some(([a,b,u,v])=>Math.abs(a-cx)<u+w&&Math.abs(b-cy)<v+h))continue;
+        if(Math.hypot(Math.max(0,Math.abs(cx-bx)-w)/(bw/2+3),Math.max(0,Math.abs(cy-by)-h)/(bh/2+3))<1)continue;
+        let penalty=0;
+        if(name==='Madison'&&cy+h>north)penalty+=40;
+        if(name==='Mazomanie'&&cx>x+10)penalty+=40;
+        if(name==='Mazomanie'&&cy>origin[1])penalty+=35;
+        // Separate adjacent names so they don't read like a single place.
+        if(townLabels.some(t=>Math.abs(t.y-cy)<h&&Math.abs(t.x-cx)<t.w+w+12))penalty+=25;
+        if(captions.some(([a,b,u])=>Math.abs(b-cy)<h&&Math.abs(a-cx)<u+w+7))penalty+=12;
+        for(let i=0;i<points.length;i++){
+          const [a,b]=points[i],u=markers[i][0]-a,v=markers[i][1]-b;
+          const t=clamp(((cx-a)*u+(cy-b)*v)/(u*u+v*v||1));
+          if(Math.abs(cx-a-t*u)<w&&Math.abs(cy-b-t*v)<h)penalty+=fs;
+        }
+        if(cost+penalty<score){score=cost+penalty;best={name,font,x:cx,y:cy,w,h}}
+      }
+    }
+    if(best){townLabels.push(best);occupied.push([best.x,best.y,w+2,h+2])}
+  }
+}
+function drawTowns(){
+  trail.save();trail.textAlign='center';trail.textBaseline='middle';trail.lineJoin='round';
+  trail.globalAlpha=ease((lastZoom-.8)/.2);
+  trail.strokeStyle='#fffdf3';trail.lineWidth=4;
+  for(const {name,font,x,y} of townLabels){
+    trail.font=font;trail.fillStyle=name==='Madison'?'#174653':'#2d5b5b';
+    trail.strokeText(name,x,y);trail.fillText(name,x,y)
+  }
+  trail.restore()
+}
+
 function paint(c,close){
   let seed=145871;
   const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -610,13 +694,6 @@ function paint(c,close){
   }
   const segments=Atlas.draw(c,close?localTiles:regionalTiles,close?'street':'region');
   const d=D(),img=c.getImageData(0,0,Math.round(W*d),Math.round(H*d));
-  function touchesWater(x,y,w,h){
-    for(let j=-h;j<=h;j+=2)for(let i=-w;i<=w;i+=2){
-      const p=4*(Math.round((y+j)*d)*img.width+Math.round((x+i)*d));
-      if(img.data[p+2]-img.data[p]>25)return true
-    }
-    return false
-  }
   // Keep winter decorations off the cartography and out from under the pins.
   const used=close?[[W/2,H/2,cw*.8+35,cw*.55+45]]:
     [...markers.map(([x,y])=>[x,y+11,pinSize*.74+22,pinSize*.55+14]),
@@ -648,32 +725,12 @@ function paint(c,close){
   }else{
     const fs=clamp(Math.min(W*.027,H*.025),12,18);
     const state=project(0,42.5)[1];
-    used.push(...sites.map(place=>[...chartPosition(place),4,5]));
+    used.push(...sites.map(place=>[...chartPosition(place),4,5]),...townLabels.map(t=>[t.x,t.y,t.w,t.h]));
     const sx=W*(tall?.73:.59);
     if(H>400&&free(sx,state,fs*4.6,fs*1.4)){
       label("W I S C O N S I N",sx,state-fs*.84,fs*.85,'#527669');
       label("I L L I N O I S",sx,state+fs*.94,fs*.85,'#527669');
       used.push([sx,state,fs*4.6,fs*1.45])
-    }
-    if(H>385){
-      for(const [name,lon,lat] of [['Madison',-89.385,43.074],['Wisconsin Dells',-89.77,43.626],
-        ['Baraboo',-89.744,43.471],['Galena',-90.429,42.416],['Mazomanie',-89.795,43.176]]){
-        const [x,y]=project(lon,lat),font=name==='Madison'?fs+2:fs;
-        c.font='italic '+font+'px Georgia,serif';
-        const w=c.measureText(name).width/2+4;
-        for(const [a,b] of [[0,-1.55*font],[0,1.65*font],[-w-7,0],[w+7,0]]){
-          if(!free(x+a,y+b,w,font*.62)||touchesWater(x+a,y+b,w,font*.56))continue;
-          const crosses=sites.some((place,i)=>{
-            const [u,v]=chartPosition(place),[mx,my]=markers[i];
-            const dx=mx-u,dy=my-v;
-            const f=clamp(((x+a-u)*dx+(y+b-v)*dy)/(dx*dx+dy*dy||1));
-            return Math.abs(u+dx*f-x-a)<w&&Math.abs(v+dy*f-y-b)<font*.64
-          });
-          if(crosses)continue;
-          label(name,x+a,y+b,font,'#295457',0,true);
-          used.push([x+a,y+b,w,font*.7]);break
-        }
-      }
     }
     if(!tall&&H>330){
       used.push([W*.095,H*.148,26*scale,43*scale]);
@@ -914,7 +971,8 @@ function drawPins(){
     trail.beginPath();trail.moveTo(...poi);trail.lineTo(...spot);trail.lineWidth=3.3;trail.strokeStyle='#f7f7eb';trail.stroke();
     trail.strokeStyle='#416665';trail.lineWidth=1.2;trail.stroke();
     trail.beginPath();trail.arc(...poi,clamp(Math.min(W,H)/195,2.2,3.6),0,Math.PI*2);trail.fillStyle='#9e2937';trail.fill();trail.strokeStyle='white';trail.stroke();trail.restore()
-  })
+  });
+  drawTowns()
 }
 // The bills share the convertible's coordinate system. The front of the
 // car is painted over them, so the stack disappears behind the dashboard.
@@ -1011,9 +1069,7 @@ function detail(i){
     <h2 id="panelTitle">${s.name}</h2>
     <a class="address" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${addr} in Maps">${s.street}<br>${s.town}, ${s.zip}</a>
     <p class="copy">${s.copy}</p>${s.note?'<p class="note">'+s.note+'</p>':''}
-    <a class="site" href="${s.web}" target="_blank" rel="noopener noreferrer">Website</a>
-    <button class="back" id="back">Back to map</button>`);
-  $('back').onclick=()=>panel.close()
+    <a class="site" href="${s.web}" target="_blank" rel="noopener noreferrer">Website</a>`);
 }
 $('retryMap').onclick=refreshGeography;
 window.addEventListener('online',()=>{
