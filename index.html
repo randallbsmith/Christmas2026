@@ -99,6 +99,38 @@ footer{flex-wrap:wrap;align-content:center;gap:3px 16px;font-size:.94rem}#instru
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 
+/* Open map attribution and geographic detail */
+.credits{display:flex;align-items:center;justify-content:center;gap:.5em;color:#24484c;font:500 11px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.credits a:hover,.credits a:focus-visible{text-decoration:underline}
+#credits{position:absolute;bottom:7px;right:10px;z-index:4;padding:1px 6px;border-radius:5px 5px 10px 5px;background:#fffdf3e8}
+.mapTools{position:absolute;z-index:4;right:15px;bottom:34px;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:48%}
+.mapTools button:not([hidden]),#lakeStatus button{border-radius:28px;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 13px;min-height:40px;box-shadow:0 2px 5px #152d3336;background:#fff9e9f7;border:1px solid #9b884e;color:#13454a;font-weight:650;font-size:.9rem}
+.mapTools #retryMap,#lakeStatus button{color:#7e2030;font-size:.82rem}
+.mapTools button:hover,#lakeStatus button:hover{background:white;color:#9c2737}
+dialog:has(.lakeDetail){width:min(94vw,780px);max-width:94vw;max-height:94dvh}
+#body.lakeDetail{padding:16px 12px 9px}
+.lakeDetail h2{font-size:clamp(22px,3vw,30px);margin:1px auto 14px}
+.lakeTabs{display:inline-flex;justify-content:center;border-radius:24px;border:1px solid #ba9c67;padding:2px;max-width:100%;margin-bottom:12px}
+.lakeTabs button{min-height:40px;font-weight:600;font-size:clamp(12px,3.7vw,15px);padding:0 clamp(8px,3vw,17px);border-radius:24px}
+.lakeTabs [aria-pressed="true"]{background:#145652;color:#fff9e9}
+.lakeView{position:relative;border-radius:12px;background:#e2efe7;overflow:hidden;margin-bottom:5px}
+#lakeCanvas{display:block;width:100%;height:clamp(300px,57vh,560px);height:clamp(300px,57dvh,560px)}
+#lakeStatus:not([hidden]){inset:0;position:absolute;display:flex;align-items:center;justify-content:center;color:#24484c;background:#edf4ef99}
+@media(max-width:570px){
+  .credits{font-size:10px}
+  .credits a:first-child{display:none}
+  .mapTools{right:10px;bottom:30px}
+  .mapTools button:not([hidden]){padding:0 9px;font-size:.8rem}
+}
+@media(max-height:545px) and (orientation:landscape){
+  .mapTools{bottom:29px;right:11px}
+  .mapTools button:not([hidden]){font-size:.77rem;min-height:33px}
+  #body.lakeDetail{padding:5px 9px}
+  .lakeDetail h2{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+  .lakeTabs{margin-bottom:5px}
+  .lakeTabs button{min-height:33px;font-size:14px}
+  #lakeCanvas{height:calc(94dvh - 83px);min-height:190px}
+}
 </style>
 </head>
 <body>
@@ -148,6 +180,11 @@ footer{flex-wrap:wrap;align-content:center;gap:3px 16px;font-size:.94rem}#instru
 <div id="frame">
 <canvas id="map" role="img" aria-label="An illustrated map from Wisconsin Dells to Madison and Galena, Illinois"></canvas>
 <canvas id="trails" aria-hidden="true"></canvas>
+<div class="mapTools">
+<button id="retryMap" hidden>Map unavailable · Retry</button>
+<button id="lakes" aria-label="See the lakes up close" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg>Lakes</button>
+</div>
+<div id="credits" class="credits"><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a><a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
 <div id="street"><strong>233 Coach House Dr.</strong><br>Madison, WI 53714</div>
 <div id="stops" aria-label="Choose a star or candle"></div>
 <button id="homeButton" aria-label="Return home to 233 Coach House Drive" disabled>
@@ -214,7 +251,243 @@ document.querySelector('#money').innerHTML=`<svg xmlns="http://www.w3.org/2000/s
 <g transform="rotate(-9 102 60)"><rect x="37" y="25" width="144" height="64" rx="8" fill="#fff9d6" stroke="#1e6047" stroke-width="4"/>
 <text x="109" y="73" text-anchor="middle" font-size="51" font-weight="bold" font-family="Georgia,serif" fill="#145238">$500</text></g></svg>`;
 </script>
-<script>/* Positions are geographical. The illustrated map stretches with the card.
+<script>// OpenFreeMap / OpenMapTiles vector data, © OpenStreetMap contributors.
+// https://openfreemap.org/  https://www.openstreetmap.org/copyright
+// All map layers and point markers share a spherical Web Mercator transform.
+const Atlas=(()=>{
+  const rad=Math.PI/180;
+  function world(lon,lat){
+    return [(lon+180)/360,(1-Math.asinh(Math.tan(lat*rad))/Math.PI)/2];
+  }
+  function view(w,h,lon,lat,pixels,x=w/2,y=h/2){
+    const [cx,cy]=world(lon,lat);
+    const left=cx-x/pixels,top=cy-y/pixels;
+    const point=(lng,phi)=>{const [u,v]=world(lng,phi);return [(u-left)*pixels,(v-top)*pixels]};
+    return {w,h,left,top,pixels,point};
+  }
+  function fit(w,h,west,south,east,north,pad=0){
+    const a=world(west,north),b=world(east,south);
+    const span=Math.min((w-2*pad)/(b[0]-a[0]),(h-2*pad)/(b[1]-a[1]));
+    return view(w,h,(west+east)/2,north,span,w/2,(h-(b[1]-a[1])*span)/2);
+  }
+  // Read a vector tile without a rendering library. Only the geographic
+  // features needed for this map are retained. No code is loaded remotely.
+  class Reader{
+    constructor(bytes){this.bytes=bytes;this.i=0}
+    more(){return this.i<this.bytes.length}
+    uint(){
+      let v=0,m=1;
+      for(let n=0;n<10&&this.more();n++){
+        const b=this.bytes[this.i++];v+=m*(b&127);if(!(b&128))return v;m*=128;
+      }
+      throw Error('Invalid tile integer')
+    }
+    block(n){
+      const start=this.i;this.i+=n;
+      if(this.i>this.bytes.length)throw Error('Truncated map data');
+      return this.bytes.subarray(start,this.i)
+    }
+    fields(fn){
+      while(this.more()){
+        const t=this.uint(),wire=t&7,id=t>>>3;
+        if(wire===0)fn(id,this.uint());
+        else if(wire===2)fn(id,this.block(this.uint()));
+        else if(wire===1)this.block(8);
+        else if(wire===5)this.block(4);
+        else throw Error('Unsupported tile field')
+      }
+    }
+  }
+  const utf8=new TextDecoder();
+  const readText=b=>utf8.decode(b);
+  function value(data){
+    let v;
+    new Reader(data).fields((k,d)=>{if(k===1)v=readText(d);else if(k>=4&&k<=7)v=k===6?signed(d):d});
+    return v
+  }
+  const signed=n=>n%2?-(n+1)/2:n/2;
+  function geometry(bytes){
+    const r=new Reader(bytes),parts=[];let x=0,y=0,line;
+    while(r.more()){
+      const a=r.uint(),cmd=a&7,count=a>>>3;
+      if(cmd===7)continue;
+      if(!count||(cmd!==1&&cmd!==2)||count>bytes.length)throw Error('Invalid map path');
+      for(let j=0;j<count;j++){
+        if(cmd===1){line=[];parts.push(line)}
+        x+=signed(r.uint());y+=signed(r.uint());line.push(x,y);
+      }
+    }
+    return parts
+  }
+  function kind(layer,props,type,z){
+    const c=props.class;
+    if(layer==='water'&&type===3)return 'water';
+    if(layer==='waterway'&&type===2&&['river','canal'].includes(c))return 'river';
+    if(layer==='boundary'&&type===2&&Number(props.admin_level)===4)return 'border';
+    if(layer==='landcover'&&type===3&&c==='wood')return 'wood';
+    if(layer==='landuse'&&type===3&&['park','recreation_ground','village_green','grass'].includes(c))return 'wood';
+    if(layer==='transportation_name'&&z>=13&&type===2&&props.name)return 'label';
+    if(layer!=='transportation'||type!==2||props.brunnel==='tunnel')return;
+    if(c==='motorway'||c==='trunk')return 'highway';
+    if(c==='primary')return 'main';
+    if(c==='secondary'||(z>=11&&c==='tertiary'))return 'road';
+    if(z>=13&&['minor','residential','unclassified','living_street','street','tertiary'].includes(c))return 'street'
+  }
+  function decode(data,z){
+    const layers=Object.create(null);let found=0;
+    new Reader(data).fields((k,layer)=>{
+      if(k!==3)return;
+      let name,extent=4096;const keys=[],vals=[],features=[];
+      new Reader(layer).fields((n,v)=>{
+        if(n===1)name=readText(v);
+        if(n===2)features.push(v);
+        if(n===3)keys.push(readText(v));
+        if(n===4)vals.push(v);
+        if(n===5)extent=v
+      });
+      if(!['water','waterway','boundary','landcover','landuse','transportation','transportation_name'].includes(name)||!extent)return;
+      const values=[];
+      for(const f of features){
+        let tags,geom,type;
+        new Reader(f).fields((n,d)=>{if(n===2)tags=d;if(n===3)type=d;if(n===4)geom=d});
+        if(!geom||type<2)continue;
+        const p=Object.create(null);
+        if(tags){
+          const t=new Reader(tags);
+          while(t.more()){
+            const key=keys[t.uint()],j=t.uint();
+            if(key==='class'||key==='brunnel'||key==='admin_level'||(key==='name'&&name==='transportation_name')){
+              if(vals[j])p[key]=values[j]??(values[j]=value(vals[j]))
+            }
+          }
+        }
+        const style=kind(name,p,type,z);
+        if(!style)continue;
+        const parts=geometry(geom);
+        (layers[style]??=[]).push({extent,parts,name:p.name});found++
+      }
+    });
+    if(!found)throw Error('Empty map tile');
+    return layers
+  }
+  const base='https://tiles.openfreemap.org/planet/latest/';
+  const ready=new Map(),pending=new Map(),queue=[];
+  let active=0;
+  function tiles(camera,z){
+    const n=2**z,side=camera.pixels/n,items=[];
+    const a=camera.left*n,b=camera.top*n;
+    for(let i=Math.floor(a);i<Math.ceil(a+camera.w/side);i++)
+      for(let j=Math.floor(b);j<Math.ceil(b+camera.h/side);j++)
+        items.push({key:z+'/'+i+'/'+j,z,x:(i-a)*side,y:(j-b)*side,side});
+    return items.sort((i,j)=>Math.hypot(i.x+side/2-camera.w/2,i.y+side/2-camera.h/2)-Math.hypot(j.x+side/2-camera.w/2,j.y+side/2-camera.h/2))
+  }
+  let saved;
+  function cache(){
+    if(!saved)saved=Promise.resolve().then(()=>caches.open('getaway-geometry-v1')).catch(()=>null);
+    return saved
+  }
+  async function unpack(buf,z){
+    let bytes=new Uint8Array(buf);
+    if(bytes[0]===31&&bytes[1]===139){
+      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    return decode(bytes,z)
+  }
+  async function load({key,z}){
+    const url=base+key+'.pbf', c=await cache();
+    if(c){
+      try{
+        const prev=await c.match(url);
+        if(prev)return await unpack(await prev.arrayBuffer(),z)
+      }catch{}
+    }
+    if(typeof navigator!=='undefined'&&navigator.onLine===false)throw Error('No connection');
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8500);
+    try{
+      const res=await fetch(url,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+      if(!res.ok)throw Error('Map response '+res.status);
+      const body=await res.arrayBuffer(),result=await unpack(body,z);
+      if(c)c.put(url,new Response(body)).catch(()=>{});
+      return result
+    }finally{clearTimeout(timer)}
+  }
+  function pump(){
+    while(active<5&&queue.length){
+      const {tile,done}=queue.shift();active++;
+      load(tile).then(data=>{ready.set(tile.key,data)},()=>{}).finally(()=>{
+        pending.delete(tile.key);active--;done();pump()
+      })
+    }
+  }
+  function request(t){
+    if(ready.has(t.key))return Promise.resolve();
+    if(!pending.has(t.key)){
+      const p=new Promise(done=>queue.push({tile:t,done}));
+      pending.set(t.key,p);pump()
+    }
+    return pending.get(t.key)
+  }
+  const complete=list=>list.every(t=>ready.has(t.key));
+  async function prepare(list){
+    await Promise.all(list.map(request));return complete(list)
+  }
+  // Draw every tile in its own bounds. Clip the buffered vector geometry
+  // only after stroking it, so the tile edges do not create false coastlines.
+  function draw(ctx,list,mode){
+    if(!list.length)return [];
+    const isLocal=mode==='street',detail=mode==='detail';
+    const width=isLocal?1:detail?.64:Math.min(1.22,Math.max(.57,list[0].side*2**(list[0].z-9)/177));
+    const names=[];
+    for(const t of list){
+      const layers=ready.get(t.key);
+      if(!layers)continue;
+      const {x,y,side}=t;
+      ctx.save();ctx.beginPath();ctx.rect(x-.25,y-.25,side+.5,side+.5);ctx.clip();
+      ctx.lineCap='round';ctx.lineJoin='round';
+      function trace(layer,closed=false){
+        const rows=layers[layer];if(!rows)return false;
+        ctx.beginPath();
+        for(const row of rows){
+          const f=side/row.extent;
+          for(const pts of row.parts){
+            ctx.moveTo(x+pts[0]*f,y+pts[1]*f);
+            for(let j=2;j<pts.length;j+=2)ctx.lineTo(x+pts[j]*f,y+pts[j+1]*f);
+            if(closed)ctx.closePath()
+          }
+        }
+        return true
+      }
+      function stroke(name,color,size){
+        if(trace(name)){ctx.lineWidth=size;ctx.strokeStyle=color;ctx.stroke()}
+      }
+      if(trace('wood',true)){ctx.fillStyle=isLocal?'#bad9c5':'#cfe4d6';ctx.fill()}
+      stroke('river','#6caabe',isLocal?5:detail?2.7:Math.max(1.1,1.6*width));
+      if(trace('water',true)){
+        ctx.fillStyle='#84bfd0';ctx.fill('nonzero');ctx.lineWidth=detail?1.3:.67;ctx.strokeStyle='#4a92aa';ctx.stroke()
+      }
+      const ways=isLocal?[['street',8],['road',10],['main',12],['highway',14]]:
+        detail?[['road',1.65],['main',2.45],['highway',3.7]]:[['road',.95],['main',1.75],['highway',2.65]];
+      for(const [name,size] of ways)stroke(name,isLocal?'#a7b9ae':'#b1bdaf',size*width+(isLocal?2:.85));
+      for(const [name,size] of ways)stroke(name,name==='highway'?'#f9df9e':'#fffdf3',size*width);
+      if(isLocal){
+        for(const [name] of ways)stroke(name,'#e7cd95',1.05);
+        for(const r of layers.label||[]){
+          for(const p of r.parts){
+            const f=side/r.extent;
+            for(let i=2;i<p.length;i+=2)names.push([r.name,x+p[i-2]*f,y+p[i-1]*f,x+p[i]*f,y+p[i+1]*f])
+          }
+        }
+      }
+      if(!detail&&!isLocal){ctx.setLineDash([5,5]);stroke('border','#5b807d',1.25);ctx.setLineDash([])}
+      ctx.restore()
+    }
+    return names
+  }
+  return {view,fit,world,tiles,prepare,complete,draw,decode}
+})();
+</script>
+<script>/* Points, roads and water share one north-up, equal-scale projection.
    Labels are offset from their anchors to separate neighboring properties. */
 const home={lat:43.0935466,lon:-89.2919192};
 const sites=[
@@ -224,7 +497,7 @@ const sites=[
  {name:"Natura Vue Resort",short:"Natura Vue",town:"Wisconsin Dells",street:"1015 River Road",zip:"WI 53965",lat:43.6316628,lon:-89.7743874,web:"https://www.naturadestinations.com/resorts/natura-vue/",copy:"Watch the Wisconsin River from a riverfront room in downtown Wisconsin Dells. Walk over to The Boathouse for dinner, then warm up in the indoor whirlpools.",wide:[.565,.09],tall:[.707,.079]},
  {name:"Goldmoor Inn",short:"Goldmoor Inn",town:"Galena",street:"9001 W Sand Hill Road",zip:"IL 61036",lat:42.3337872,lon:-90.3970275,web:"https://www.goldmoor.com/",copy:"Just across the Illinois line, a hilltop inn overlooks the Mississippi. Choose a suite, cottage or log cabin with a fireplace, a private whirlpool and breakfast delivered to your door.",wide:[.221,.847],tall:[.225,.862]},
  {name:"Iron Amethyst Inn",short:"Iron Amethyst",town:"Mazomanie",street:"21 S State Street",zip:"WI 53560",lat:43.1773654,lon:-89.7918354,web:"https://ironamethyst.com/",copy:"Settle into a historic mansion by the creek. Book a treatment in the downstairs spa, then visit the speakeasy for cocktails and tapas when it’s open.",wide:[.313,.45],tall:[.215,.389]},
- {name:"The Edgewater",short:"The Edgewater",town:"Madison",street:"1001 Wisconsin Place",zip:"WI 53703",lat:43.0792805,lon:-89.390058,web:"https://www.theedgewater.com/",copy:"Make a vacation of your own city. Stay on Lake Mendota, book a spa treatment and, when the outdoor rink is open, take a spin on the ice together.",wide:[.567,.44],tall:[.355,.516]},
+ {name:"The Edgewater",short:"The Edgewater",town:"Madison",street:"1001 Wisconsin Place",zip:"WI 53703",lat:43.0792805,lon:-89.390058,web:"https://www.theedgewater.com/",copy:"Make a vacation of your own city. Stay on Lake Mendota, book a spa treatment and, when the outdoor rink is open, take a spin on the ice together.",wide:[.505,.44],tall:[.355,.516]},
  {name:"Healing Hands Day Spa",short:"Healing Hands",town:"Madison",street:"15 N Butler Street",zip:"WI 53703",lat:43.077215,lon:-89.3814993,web:"https://www.healinghandsdayspa.com/",copy:"Reserve a private wellness room for two, or try the three-hour Personal Wellness Day. The package gives you an hour each for a massage, a facial and a private room.",note:"Call 608-661-3636 to book the day package.",wide:[.716,.674],tall:[.507,.703],spa:true},
  {name:"KOSA Wellness Spa & Retreat",short:"KOSA Spa",town:"Madison",street:"3241 Garver Green, Suite 260",zip:"WI 53704",lat:43.0946044,lon:-89.3341217,web:"https://www.kosaspa.com/",copy:"At the historic Garver Feed Mill, share a private steam and sauna retreat. Try a warm-oil Ayurvedic massage, then settle into the lounge with tea.",wide:[.889,.668],tall:[.815,.655],spa:true},
  {name:"Om Mantra Spa",short:"Om Mantra",town:"Madison",street:"620 Grand Canyon Drive",zip:"WI 53719",lat:43.053965,lon:-89.4982537,web:"https://www.ommantraspa.com/",copy:"Spend a few hours together on Madison’s west side. Choose a side-by-side couples massage or try one of the spa’s organic facials or body treatments.",wide:[.49,.671],tall:[.184,.654],spa:true}
@@ -239,13 +512,44 @@ function sizeCanvas(canvas,w=canvas.clientWidth,h=canvas.clientHeight) {
 const map=$('map'),frame=$('frame'), car=$('car'), road=$('trails');
 let W,H,tall,cw,markers,origin,background,neighborhood,base,trail,pinSize;
 let parking,homeSpot,homeSize,closeSize;
-function project(lon,lat){return [(lon+90.64)/1.71*W,((tall?44.12:43.96)-lat)/(tall?2.04:1.855)*H]}
+let overview,streetView,regionalTiles,localTiles,layoutId=0;
+function project(lon,lat){return overview.point(lon,lat)}
+function mapsReady(){
+  const z=lastZoom;
+  if(z>=0){lastZoom=-1;renderMap(z)}
+}
+function refreshGeography(){
+  if(typeof fetch!=='function'){$('retryMap').hidden=false;return}
+  const id=++layoutId;
+  function load(list,close){
+    if(Atlas.complete(list))return true;
+    function paintLoaded(){
+      if(layoutId!==id)return;
+      const c=(close?neighborhood:background).getContext('2d');
+      paint(c,close);
+      mapsReady();
+    }
+    // Show the trip area first on slower connections. Outer tiles may finish later.
+    let timer;
+    if(!close&&list.length>10){
+      Atlas.prepare(list.slice(0,8)).then(()=>{
+        if(id===layoutId&&!Atlas.complete(list))timer=setTimeout(paintLoaded,280)
+      });
+    }
+    return Atlas.prepare(list).then(ok=>{
+      clearTimeout(timer);paintLoaded();return ok
+    })
+  }
+  $('retryMap').hidden=true;
+  Promise.all([load(localTiles,true),load(regionalTiles,false)]).then(([near,away])=>{
+    if(id===layoutId)$('retryMap').hidden=near&&away;
+  }).catch(()=>{if(id===layoutId)$('retryMap').hidden=false});
+}
 function chartPosition(place){return project(place.lon,place.lat)}
 function mapLayout(){
-  W=frame.clientWidth;H=frame.clientHeight;tall=W/H<1.28;
+  W=Math.max(1,frame.clientWidth);H=Math.max(1,frame.clientHeight);tall=W/H<1.28;
   cw=tall?clamp(Math.min(W*.342,H*.222),82,181):clamp(Math.min(W*.191,H*.337),78,218);
   pinSize=tall?clamp(Math.min(W*.136,H*.077),43,57):clamp(Math.min(W*.056,H*.099),42,64);
-  origin=chartPosition(home);
   markers=sites.map(p=>{
     const [fx,fy]=tall?p.tall:p.wide;
     let x=fx*W;
@@ -264,9 +568,18 @@ function mapLayout(){
   closeSize=Math.min((W-cw)*.4,H*.37,130);
   homeSize=clamp(Math.min(pinSize*1.38,H*.20,W*.17),48,86);
   const gap=cw*.5+homeSize*.5+7;
-  homeSpot=[Math.min(W-14-homeSize/2,origin[0]+gap),
-            Math.min(origin[1],H*.665-(pinSize+homeSize)/2-9)];
-  parking=[homeSpot[0]-gap,origin[1]];
+  homeSpot=[Math.min(W-14-homeSize/2,W*.788+gap),
+            Math.min(H*(tall?.503:.467),H*.665-(pinSize+homeSize)/2-9)];
+  parking=[homeSpot[0]-gap,H*(tall?.503:.467)];
+  // Scale both axes together. Keep the Yahara lakes clear of the parked car.
+  const ax=clamp(parking[0]-cw*.51-6,W*.43,W*.65);
+  const scale=Math.min(360*(ax-W*.078)/1.106,H*.78/(Atlas.world(0,42.333)[1]-Atlas.world(0,43.73)[1]));
+  overview=Atlas.view(W,H,home.lon,home.lat,scale,ax,H*(tall?.451:.463));
+  streetView=Atlas.view(W,H,home.lon,home.lat,40075017*Math.cos(home.lat*Math.PI/180)*Math.min(W/470,H/380));
+  origin=chartPosition(home);
+  regionalTiles=Atlas.tiles(overview,9);
+  if(regionalTiles.length>54)regionalTiles=Atlas.tiles(overview,8);
+  localTiles=Atlas.tiles(streetView,14);
   // Leave clear space for the parked car beside the Madison star and its label.
   if(tall)for(const pt of markers){
     if(Math.abs(pt[1]-parking[1])<pinSize*.5 && pt[0]<parking[0])
@@ -280,6 +593,7 @@ function mapLayout(){
   base=sizeCanvas(map);trail=sizeCanvas(road);
   background=document.createElement('canvas');neighborhood=document.createElement('canvas');
   paint(sizeCanvas(background,W,H),false);paint(sizeCanvas(neighborhood,W,H),true);
+  refreshGeography();
   document.querySelectorAll('.stop').forEach((button,i)=>{
     const [x,y]=markers[i];button.style.left=x+'px';button.style.top=y+'px';
     const label=button.querySelector('span');label.hidden=false;const l=label.offsetWidth;
@@ -293,14 +607,6 @@ function paint(c,close){
   const scale=clamp(Math.min(W/840,H/525),.72,1.5);
   function path(d,fill,stroke,width=1){
     const p=new Path2D(d);if(fill){c.fillStyle=fill;c.fill(p)}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke(p)}
-  }
-  function line(points,color,w,smooth=true){
-    c.beginPath();c.moveTo(...points[0]);
-    for(let i=1;i<points.length-1;i++){
-      let [x,y]=points[i],[X,Y]=points[i+1];
-      if(smooth)c.quadraticCurveTo(x,y,(X+x)/2,(Y+y)/2);else c.lineTo(x,y);
-    }
-    c.lineTo(...points[points.length-1]);c.strokeStyle=color;c.lineWidth=w;c.stroke()
   }
   function label(txt,x,y,sz,color,angle=0,italic=false){
     c.save();c.translate(x,y);c.rotate(angle);c.textAlign='center';c.textBaseline='middle';
@@ -322,93 +628,103 @@ function paint(c,close){
     path("M-11 -10H-5V-5H-11ZM6 -11H12V-6H6Z","#ffe186");
     path("M-2 0V-10H3V0Z","#6e4536");c.restore()
   }
-  function woods(x,y,count,s){
-    const pts=[];for(let k=0;k<count;k++)pts.push([x+(rnd()-.5)*s*102,y+(rnd()-.5)*s*52]);
-    pts.sort((a,b)=>a[1]-b[1]).forEach(([a,b])=>pine(a,b,s*(.52+.55*rnd())));
-  }
   c.fillStyle='#e6f0eb';c.fillRect(0,0,W,H);c.lineCap='round';c.lineJoin='round';
   for(let i=0;i<130;i++){
     const x=rnd()*W,y=rnd()*H,w=(.02+rnd()*.2)*W,h=(.04+rnd()*.13)*H;
     c.fillStyle=['#fffcf040','#a8d1bb21','#FFFDF746','#91c2c824'][i%4];
     c.beginPath();c.ellipse(x,y,w,h,rnd()-.5,0,Math.PI*2);c.fill()
   }
-  function roadLine(pts,w,smooth=true){
-    line(pts,'#b1c1b5',w+2,smooth);line(pts,'#fffdf2',w,smooth);
-    if(w>6)line(pts,'#dabd83',1.3,smooth)
+  const segments=Atlas.draw(c,close?localTiles:regionalTiles,close?'street':'region');
+  const d=D(),img=c.getImageData(0,0,Math.round(W*d),Math.round(H*d));
+  function touchesWater(x,y,w,h){
+    for(let j=-h;j<=h;j+=2)for(let i=-w;i<=w;i+=2){
+      const p=4*(Math.round((y+j)*d)*img.width+Math.round((x+i)*d));
+      if(img.data[p+2]-img.data[p]>25)return true
+    }
+    return false
   }
+  // Keep winter decorations off the cartography and out from under the pins.
+  const used=close?[[W/2,H/2,cw*.8+35,cw*.55+45]]:
+    [...markers.map(([x,y])=>[x,y+11,pinSize*.74+22,pinSize*.55+14]),
+     [...parking,cw*.55,cw*.49],[parking[0],parking[1]-.64*cw,$('go').offsetWidth/2+4,36],[...homeSpot,homeSize*.55,homeSize*.58],
+     [W-68,H-35,70,42]];
+  const free=(x,y,w,h)=>x>w+8&&y>h+6&&x<W-w-8&&y<H-h-6&&
+    used.every(([a,b,u,v])=>Math.abs(x-a)>u+w||Math.abs(y-b)>v+h);
   if(close){
-    c.save();c.translate(W/2,H/2);
-    let s=clamp(Math.min(W/605,H/460),.85,1.9);
-    c.scale(s,s);
-    path("M-500 -500H-30V171H-500Z","#b2d5c1");woods(-132,-92,23,1.34);
-    woods(-228,72,32,1.7);woods(-340,-105,34,1.7);woods(-402,102,22,1.3);
-    let roads=[
-      [[-30,-490],[-30,175]],[[74,-500],[74,224],[42,282],[27,392]],
-      [[-800,176],[389,176],[411,200],[423,500]],[[75,14],[431,17]],
-      [[174,15],[178,-126]],[[267,15],[273,-128]],[[361,15],[361,-500]],
-      [[76,-213],[242,-214],[359,-246]], [[54,261],[417,261]], [[-500,-312],[530,-312]]
-    ];roads.forEach(r=>roadLine(r,9,false));
-    for(let x of [2,48,108,147,204,243,297,334,389]){
-      for(let y=-267;y<155;y+=34){
-        if(Math.abs(y-12)<22||Math.abs(y+213)<22||y>42&&x>75)continue;
-        house(x+rnd()*4,y,.55,rnd()>.53)
+    const names=new Set(),fs=clamp(12*scale,11,15);
+    const length=([,a,b,x,y])=>Math.hypot(x-a,y-b);
+    segments.sort((a,b)=>length(b)-length(a));
+    c.font='600 '+fs+'px Georgia,serif';
+    for(const seg of segments){
+      const [name,x1,y1,x2,y2]=seg;
+      if(names.has(name))continue;
+      const txt=name.replace(/ Drive$/,' Dr').replace(/ Road$/,' Rd').replace(/ Street$/,' St').replace(/ Avenue$/,' Ave');
+      const w=c.measureText(txt).width/2+4;
+      if(length(seg)<w*1.8)continue;
+      let angle=Math.atan2(y2-y1,x2-x1);
+      if(angle>Math.PI/2)angle-=Math.PI;
+      if(angle<-Math.PI/2)angle+=Math.PI;
+      const dx=Math.abs(w*Math.cos(angle))+6,dy=Math.abs(w*Math.sin(angle))+6;
+      for(const f of [.5,.28,.72]){
+        const x=lerp(x1,x2,f),y=lerp(y1,y2,f);
+        if(!free(x,y,dx,dy))continue;
+        label(txt,x,y,fs,'#385661',angle);used.push([x,y,dx,dy]);names.add(name);break
       }
     }
-    for(let x=-380;x<402;x+=48){house(x,220,.75,rnd()>.5);pine(x+21,209,.91)}
-    label("Kennedy Park",-135,14,17,"#305d4e",0,true);
-    label("Coach House Dr",-31,-153,13,"#45616b",-Math.PI/2);
-    label("Merryturn Rd",75,-131,12,"#48646e",-Math.PI/2);
-    label("Retana Dr",123,176,13,"#48646e");
-    label("Portsmouth Way",270,16,13,"#48646e");
-    c.restore()
   }else{
-    const geo=coords=>coords.map(p=>project(...p));
-    const river=(pts,width)=>{let p=geo(pts);line(p,'#f2faf6',width*scale+5);line(p,'#72a9bb',width*scale+1);line(p,'#94c3cc',width*scale)};
-    river([[-89.68,44.21],[-89.93,43.95],[-89.88,43.84],[-89.84,43.73],[-89.79,43.68],[-89.782,43.61],[-89.61,43.56],[-89.48,43.53],[-89.45,43.46],[-89.6,43.39],[-89.71,43.28],[-89.74,43.25],[-89.88,43.2],[-90.05,43.15],[-90.24,43.18],[-90.44,43.15],[-90.7,43.18]],7);
-    river([[-91,43.12],[-91.12,42.8],[-90.81,42.68],[-90.63,42.49],[-90.62,42.42],[-90.49,42.39],[-90.4,42.29],[-90.39,42.2],[-90.22,42.11],[-90.22,42]],10);
-    river([[-89.55,43.28],[-89.41,43.13],[-89.38,43.05],[-89.24,42.99],[-89.2,42.87],[-89.02,42.84],[-88.95,42.75]],3.5);
-    const routes=[
-    [[-90.7,44.17],[-90.3,43.92],[-90.08,43.8],[-89.93,43.75],[-89.82,43.63],[-89.77,43.57],[-89.5,43.55],[-89.34,43.4],[-89.32,43.22],[-89.28,43.1],[-89.29,43.04],[-89.16,42.93],[-88.97,42.69],[-89,42.52],[-88.94,42.18]],
-    [[-89.77,43.62],[-89.75,43.47],[-89.73,43.38],[-89.72,43.28],[-89.65,43.2],[-89.52,43.1],[-89.39,43.07],[-89.24,43.04],[-88.9,43.1]],
-    [[-90.8,43.04],[-90.47,43.14],[-90.16,43.18],[-90.04,43.18],[-89.79,43.177],[-89.61,43.1],[-89.39,43.07],[-89.31,43.1],[-89.1,43.12],[-88.84,43.09]],
-    [[-89.39,43.07],[-89.49,43.01],[-89.54,42.98],[-89.73,42.99],[-89.89,43.02],[-90.13,42.96],[-90.39,42.84],[-90.47,42.73],[-90.65,42.51],[-90.43,42.41],[-90.25,42.33],[-90.1,42.31],[-89.63,42.3],[-89.12,42.29],[-88.91,42.29]],
-    [[-90.12,44.2],[-90.08,43.8],[-90.22,43.53],[-90.38,43.34],[-90.47,43.14],[-90.34,42.94],[-90.16,42.8],[-90.12,42.55],[-90.05,42.4],[-90.04,42.1]],
-    [[-89.4,43.07],[-89.4,42.87],[-89.47,42.75],[-89.64,42.6],[-89.63,42.3],[-89.66,42.08]],
-    [[-89.82,44.17],[-89.85,43.84],[-89.82,43.73],[-89.78,43.63]],
-    [[-90.33,42.76],[-89.95,42.68],[-89.65,42.6],[-89.41,42.61],[-89.16,42.63],[-89.02,42.69]],
-    [[-89.73,43.47],[-89.48,43.48],[-89.36,43.33],[-89.22,43.32],[-89.01,43.19]]
-    ];routes.forEach((r,i)=>roadLine(geo(r),scale*(i<4?5:2.6)));
-    const lake=(lon,lat,size)=>{
-      let [x,y]=project(lon,lat);c.save();c.translate(x,y);c.scale(size*W/1400,size*H/700);
-      path("M-34 0Q-46 -15 -21 -20L-9 -17Q2 -26 16 -20L38 -12 45 0 22 15 18 9 10 14 -12 10 -32 17Z","#87bcca","#619dab",1.5);
-      c.restore()
-    };
-    lake(-89.423,43.107,1.13);lake(-89.357,43.059,.6);lake(-89.297,43.006,.49);lake(-89.586,43.39,.69);
+    const fs=clamp(Math.min(W*.027,H*.025),12,18);
     const state=project(0,42.5)[1];
-    c.setLineDash([5,6]);line([[0,state],[W,state]],'#668985',1.3);c.setLineDash([]);
-    const fs=clamp(Math.min(W*.024,H*.027),12,19);
-    label("W I S C O N S I N",W*(tall?.765:.375),state-fs*.83,fs,'#597d72');
-    label("I L L I N O I S",W*(tall?.765:.375),state+fs*.92,fs,'#597d72');
-    const clusters=[[.03,.3],[.13,.255],[.05,.725],[.18,.565],[.1,.468],[.91,.93],[.945,.192],[.08,.94],[.825,.095],[.448,.928],[.465,.59],[.942,.546],[.06,.205],[.185,.75],[.75,.3]];
-    for(let [x,y] of clusters){if((!tall&&x<.14&&y<.25)||[homeSpot,...markers].some(([a,b])=>Math.abs(x*W-a)<65&&Math.abs(y*H-b)<54))continue;woods(x*W,y*H,9,scale*.9);if(rnd()>.6)house(x*W-10,y*H+14,scale*.85,true)}
-    if(tall && H>590){
-      label('Madison',W*.644,H*.59,fs+2,'#30555d',0,true);
-      label('Wisconsin Dells',W*.475,H*.172,fs,'#385f62',-.03,true);
-      label('Baraboo',W*.43,H*.325,fs,'#3f6766',0,true);
-      label('Galena',W*.155,H*.81,fs,'#3f6766',0,true);
+    used.push(...sites.map(place=>[...chartPosition(place),4,5]));
+    const sx=W*(tall?.73:.59);
+    if(H>400&&free(sx,state,fs*4.6,fs*1.4)){
+      label("W I S C O N S I N",sx,state-fs*.84,fs*.85,'#527669');
+      label("I L L I N O I S",sx,state+fs*.94,fs*.85,'#527669');
+      used.push([sx,state,fs*4.6,fs*1.45])
     }
-    if(!tall && H>410 && W>800){
-      label("Wisconsin Dells",W*.215,H*.166,fs,'#3f6766',-.06,true);
-      label("Baraboo",W*.461,H*.323,fs,'#3f6766',0,true);
-      label("Mazomanie",W*.444,H*.498,fs,'#3f6766',0,true);
-      label("Galena",W*.093,H*.82,fs,'#3f6766',0,true);
-      label("Madison",W*.65,H*.57,fs+3,"#264952",0,true);
-      label("Wisconsin River",W*.174,H*.401,fs*.88,"#366988",-.04,true);
+    if(H>385){
+      for(const [name,lon,lat] of [['Madison',-89.385,43.074],['Wisconsin Dells',-89.77,43.626],
+        ['Baraboo',-89.744,43.471],['Galena',-90.429,42.416],['Mazomanie',-89.795,43.176]]){
+        const [x,y]=project(lon,lat),font=name==='Madison'?fs+2:fs;
+        c.font='italic '+font+'px Georgia,serif';
+        const w=c.measureText(name).width/2+4;
+        for(const [a,b] of [[0,-1.55*font],[0,1.65*font],[-w-7,0],[w+7,0]]){
+          if(!free(x+a,y+b,w,font*.62)||touchesWater(x+a,y+b,w,font*.56))continue;
+          const crosses=sites.some((place,i)=>{
+            const [u,v]=chartPosition(place),[mx,my]=markers[i];
+            const dx=mx-u,dy=my-v;
+            const f=clamp(((x+a-u)*dx+(y+b-v)*dy)/(dx*dx+dy*dy||1));
+            return Math.abs(u+dx*f-x-a)<w&&Math.abs(v+dy*f-y-b)<font*.64
+          });
+          if(crosses)continue;
+          label(name,x+a,y+b,font,'#295457',0,true);
+          used.push([x+a,y+b,w,font*.7]);break
+        }
+      }
     }
-    if(!tall&&H>330){c.save();c.translate(W*.095,H*.148);c.scale(scale,scale);
-      c.strokeStyle='#5e7777';c.beginPath();c.arc(0,0,21,0,Math.PI*2);c.stroke();
+    if(!tall&&H>330){
+      used.push([W*.095,H*.148,26*scale,43*scale]);
+      c.save();c.translate(W*.095,H*.148);c.scale(scale,scale);
+      c.strokeStyle='#5e7777';c.lineWidth=1;c.beginPath();c.arc(0,0,21,0,Math.PI*2);c.stroke();
       for(let i=0;i<4;i++){c.rotate(Math.PI/2);path("M0 -28L5 0 0 4 -5 0Z","#fdf5df","#476368",1);path("M0 -28V4L-5 0Z","#2d5958")}
-      label('N',0,-37,13,'#254944');c.restore()}
+      label('N',0,-37,13,'#254944');c.restore()
+    }
+  }
+  function land(x,y,w,h){
+    if(!free(x,y,w,h))return false;
+    for(let j=-h;j<=h;j+=2)for(let i=-w;i<=w;i+=2){
+      const p=4*(Math.round((y+j)*d)*img.width+Math.round((x+i)*d));
+      if(img.data[p+2]-img.data[p]>22||img.data[p]>247||img.data[p]<191)return false
+    }
+    return true
+  }
+  for(let i=0;i<(close?35:22);i++){
+    const cx=rnd()*W,cy=rnd()*H;
+    for(let n=0;n<6;n++){
+      const x=cx+(rnd()-.5)*66*scale,y=cy+(rnd()-.5)*45*scale,s=(.42+rnd()*.37)*scale;
+      const cottage=close&&n===0;
+      if(!land(x,y,(cottage?21:10)*s,14*s))continue;
+      if(cottage)house(x,y+13*s,s,rnd()>.45);else pine(x,y+13*s,s)
+    }
   }
   // Fine paper grain, rendered once on resize.
   for(let i=0;i<W*H/13;i++){c.fillStyle=rnd()>.5?'#36605710':'#ffffff75';c.fillRect(rnd()*W,rnd()*H,1.3,1.3)}
@@ -557,6 +873,7 @@ function resize(){
   screenW=intro.clientWidth;screenH=intro.clientHeight;scene=sizeCanvas(intro);flakes=sizeCanvas(snow);
   snowflakes=Array.from({length:Math.min(165,Math.floor(screenW*screenH/6900)+38)},()=>({x:Math.random(),y:Math.random(),r:Math.random()**2*2.1+.55,speed:Math.random()*21+9,a:.18+Math.random()*.54}));
   mapLayout();lastZoom=-1;
+  if(panel.open&&$('body').className==='lakeDetail')drawLakes(lakeIndex);
   const h=$('heading'),ctx=sizeCanvas(h);calligraphy(ctx,3,1,h.clientWidth/2,h.clientWidth*.077,h.clientWidth*.985,null,1.6);
   particles=[];render()
 }
@@ -605,13 +922,13 @@ function placeCar(x,y,k=1,tilt=0){
 function drawPins(){
   trail.clearRect(0,0,W,H);
   // The dot stays at the exact starting point while the cottage is offset,
-  // just like the other map symbols. The car covers it when parked at home.
-  if(parked!==HOME||trip){
+  // just like the other map symbols.
+  {
     trail.save();trail.lineCap='round';
     trail.beginPath();trail.moveTo(...origin);trail.lineTo(...homeSpot);
     trail.strokeStyle='#fffdf2';trail.lineWidth=5;trail.stroke();
     trail.strokeStyle='#17665e';trail.lineWidth=2;trail.stroke();
-    trail.beginPath();trail.arc(...origin,5,0,Math.PI*2);trail.fillStyle='#17665e';trail.fill();
+    trail.beginPath();trail.arc(...origin,3.4,0,Math.PI*2);trail.fillStyle='#17665e';trail.fill();
     trail.strokeStyle='#fffdf2';trail.stroke();trail.restore()
   }
   stops.forEach((el,i)=>{
@@ -623,7 +940,7 @@ function drawPins(){
     trail.save();trail.globalAlpha=k*.88;trail.lineCap='round';
     trail.beginPath();trail.moveTo(...poi);trail.lineTo(...spot);trail.lineWidth=3.3;trail.strokeStyle='#f7f7eb';trail.stroke();
     trail.strokeStyle='#416665';trail.lineWidth=1.2;trail.stroke();
-    trail.beginPath();trail.arc(...poi,3.7,0,Math.PI*2);trail.fillStyle='#9e2937';trail.fill();trail.strokeStyle='white';trail.stroke();trail.restore()
+    trail.beginPath();trail.arc(...poi,clamp(Math.min(W,H)/195,2.2,3.6),0,Math.PI*2);trail.fillStyle='#9e2937';trail.fill();trail.strokeStyle='white';trail.stroke();trail.restore()
   })
 }
 // The bills share the convertible's coordinate system. The front of the
@@ -675,9 +992,10 @@ function scenery(){
   animateGift(clock-fly);
   if(clock>=show)drawPins();
   $('instruction').textContent=clock<show?'A $500 gift for the two of you':'Choose a star or candle';
+  $('lakes').hidden=clock<show||!!trip;
   if(trip)renderTrip();
   else if(parked>=0){
-    const pt=markers[parked];placeCar(pt[0],pt[1],panel.open?1:.58)
+    const pt=markers[parked];placeCar(pt[0],pt[1])
   }else placeCar(x,y,reduced?1:ease(start)+.15*Math.sin(start*Math.PI))
 }
 function render(){
@@ -725,6 +1043,71 @@ function detail(i){
     <button class="back" id="back">Back to map</button>`);
   $('back').onclick=()=>panel.close()
 }
+// Inspect shorelines without burying them under the interactive destinations.
+let lakeIndex=0,lakeVersion=0;
+const lakeGroups=[
+  {bounds:[-89.513,42.925,-89.206,43.161],labels:[
+    ['Mendota',-89.41994,43.105,1,-1],['Monona',-89.36,43.06,1,0],
+    ['Waubesa',-89.32444,43.01306,-1,.05],['Kegonsa',-89.25365,42.96459,-1,.9]
+  ]},
+  {bounds:[-89.764,43.275,-89.413,43.472],labels:[
+    ['Lake Wisconsin',-89.60309,43.37102,-1,-1.5]
+  ]}
+];
+function lakeExplorer(){
+  if(panel.open||trip||clock<show)return;
+  openPanel('<h2 id="panelTitle">The lakes up close</h2>'+
+    '<div class="lakeTabs" role="group" aria-label="Map area"><button id="madisonLakes">Madison lakes</button><button id="lakeWI">Lake Wisconsin</button></div>'+
+    '<div class="lakeView"><canvas id="lakeCanvas" role="img"></canvas><div id="lakeStatus" role="status"></div></div>'+
+    '<div class="credits">'+$('credits').innerHTML+'</div>','lakeDetail');
+  $('madisonLakes').onclick=()=>drawLakes(0);
+  $('lakeWI').onclick=()=>drawLakes(1);
+  drawLakes(lakeIndex);
+}
+async function drawLakes(index){
+  const stamp=++lakeVersion;
+  lakeIndex=index;
+  const group=lakeGroups[index],canvas=$('lakeCanvas'),msg=$('lakeStatus');
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!w||!h)return;
+  const c=sizeCanvas(canvas),camera=Atlas.fit(w,h,...group.bounds,Math.min(w,h)*.045);
+  const tiles=Atlas.tiles(camera,11);
+  $('madisonLakes').setAttribute('aria-pressed',String(index===0));
+  $('lakeWI').setAttribute('aria-pressed',String(index===1));
+  canvas.setAttribute('aria-label',index?'Lake Wisconsin and the Wisconsin River':'Lakes Mendota, Monona, Waubesa and Kegonsa along the Yahara River');
+  msg.hidden=false;msg.textContent='Loading the map…';
+  const ok=await Atlas.prepare(tiles);
+  if(!panel.open||stamp!==lakeVersion||$('body').className!=='lakeDetail')return;
+  c.fillStyle='#e6f0eb';c.fillRect(0,0,w,h);
+  Atlas.draw(c,tiles,'detail');
+  msg.hidden=ok;
+  if(!ok){
+    msg.innerHTML='<button id="reloadLakes">Map unavailable · Retry</button>';
+    $('reloadLakes').onclick=()=>drawLakes(index);return
+  }
+  const fs=clamp(Math.min(h,w)*.044,13,20);
+  c.font='italic bold '+fs+'px Georgia,serif';c.textBaseline='middle';c.lineCap='round';
+  for(const [name,lon,lat,sign,raise] of group.labels){
+    const [x,y]=camera.point(lon,lat);
+    const span=c.measureText(name).width;
+    const tx=clamp(x+sign*fs*(index?1.25:2.1),sign<0?span+9:9,sign<0?w-9:w-span-9);
+    const ty=clamp(y+raise*fs*2.5,fs,h-fs);
+    c.textAlign=sign<0?'right':'left';
+    c.beginPath();c.moveTo(x,y);c.lineTo(tx-sign*4,ty);
+    c.strokeStyle='#fffdf3';c.lineWidth=3;c.stroke();
+    c.strokeStyle='#255763';c.lineWidth=1.2;c.stroke();
+    c.beginPath();c.arc(x,y,2.9,0,Math.PI*2);c.fillStyle='#134b5c';c.fill();
+    c.lineWidth=1.1;c.strokeStyle='#fffdf4';c.stroke();
+    c.lineWidth=4;c.lineJoin='round';c.strokeText(name,tx,ty);c.fillText(name,tx,ty)
+  }
+}
+$('lakes').onclick=lakeExplorer;
+$('retryMap').onclick=refreshGeography;
+window.addEventListener('online',()=>{
+  if(!$('retryMap').hidden)refreshGeography();
+  if(panel.open&&$('body').className==='lakeDetail')drawLakes(lakeIndex)
+});
+
 function directory(){
   if(trip||panel.open)return;
   clock=Math.max(clock,finish+20);render();
@@ -739,7 +1122,12 @@ panel.addEventListener('click',event=>{
   const r=panel.getBoundingClientRect();
   if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)panel.close()
 });
-panel.addEventListener('close',()=>{if(!trip){render();if(parked>=0)stops[parked].focus({preventScroll:true})}});
+panel.addEventListener('close',()=>{
+  if(trip)return;
+  render();
+  if($('body').className==='lakeDetail')$('lakes').focus({preventScroll:true});
+  else if(parked>=0)stops[parked].focus({preventScroll:true})
+});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.open&&clock<show)jumpToMap()});
 document.addEventListener('visibilitychange',()=>{prev=0});
 window.addEventListener('resize',resize);
