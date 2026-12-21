@@ -99,37 +99,19 @@ footer{flex-wrap:wrap;align-content:center;gap:3px 16px;font-size:.94rem}#instru
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 
-/* Open map attribution and geographic detail */
+/* Map attribution and network retry */
 .credits{display:flex;align-items:center;justify-content:center;gap:.5em;color:#24484c;font:500 11px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .credits a:hover,.credits a:focus-visible{text-decoration:underline}
 #credits{position:absolute;bottom:7px;right:10px;z-index:4;padding:1px 6px;border-radius:5px 5px 10px 5px;background:#fffdf3e8}
-.mapTools{position:absolute;z-index:4;right:15px;bottom:34px;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:48%}
-.mapTools button:not([hidden]),#lakeStatus button{border-radius:28px;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 13px;min-height:40px;box-shadow:0 2px 5px #152d3336;background:#fff9e9f7;border:1px solid #9b884e;color:#13454a;font-weight:650;font-size:.9rem}
-.mapTools #retryMap,#lakeStatus button{color:#7e2030;font-size:.82rem}
-.mapTools button:hover,#lakeStatus button:hover{background:white;color:#9c2737}
-dialog:has(.lakeDetail){width:min(94vw,780px);max-width:94vw;max-height:94dvh}
-#body.lakeDetail{padding:16px 12px 9px}
-.lakeDetail h2{font-size:clamp(22px,3vw,30px);margin:1px auto 14px}
-.lakeTabs{display:inline-flex;justify-content:center;border-radius:24px;border:1px solid #ba9c67;padding:2px;max-width:100%;margin-bottom:12px}
-.lakeTabs button{min-height:40px;font-weight:600;font-size:clamp(12px,3.7vw,15px);padding:0 clamp(8px,3vw,17px);border-radius:24px}
-.lakeTabs [aria-pressed="true"]{background:#145652;color:#fff9e9}
-.lakeView{position:relative;border-radius:12px;background:#e2efe7;overflow:hidden;margin-bottom:5px}
-#lakeCanvas{display:block;width:100%;height:clamp(300px,57vh,560px);height:clamp(300px,57dvh,560px)}
-#lakeStatus:not([hidden]){inset:0;position:absolute;display:flex;align-items:center;justify-content:center;color:#24484c;background:#edf4ef99}
+#retryMap{position:absolute;z-index:4;right:15px;bottom:34px;max-width:48%;border-radius:28px;padding:0 13px;min-height:40px;box-shadow:0 2px 5px #152d3336;background:#fff9e9f7;border:1px solid #9b884e;color:#7e2030;font-weight:650;font-size:.82rem}
+#retryMap:hover{background:white;color:#9c2737}
 @media(max-width:570px){
   .credits{font-size:10px}
   .credits a:first-child{display:none}
-  .mapTools{right:10px;bottom:30px}
-  .mapTools button:not([hidden]){padding:0 9px;font-size:.8rem}
+  #retryMap{right:10px;bottom:30px;padding:0 9px;font-size:.8rem}
 }
 @media(max-height:545px) and (orientation:landscape){
-  .mapTools{bottom:29px;right:11px}
-  .mapTools button:not([hidden]){font-size:.77rem;min-height:33px}
-  #body.lakeDetail{padding:5px 9px}
-  .lakeDetail h2{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
-  .lakeTabs{margin-bottom:5px}
-  .lakeTabs button{min-height:33px;font-size:14px}
-  #lakeCanvas{height:calc(94dvh - 83px);min-height:190px}
+  #retryMap{bottom:29px;right:11px;font-size:.77rem;min-height:33px}
 }
 </style>
 </head>
@@ -180,10 +162,7 @@ dialog:has(.lakeDetail){width:min(94vw,780px);max-width:94vw;max-height:94dvh}
 <div id="frame">
 <canvas id="map" role="img" aria-label="An illustrated map from Wisconsin Dells to Madison and Galena, Illinois"></canvas>
 <canvas id="trails" aria-hidden="true"></canvas>
-<div class="mapTools">
 <button id="retryMap" hidden>Map unavailable · Retry</button>
-<button id="lakes" aria-label="See the lakes up close" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg>Lakes</button>
-</div>
 <div id="credits" class="credits"><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a><a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
 <div id="street"><strong>233 Coach House Dr.</strong><br>Madison, WI 53714</div>
 <div id="stops" aria-label="Choose a star or candle"></div>
@@ -264,11 +243,6 @@ const Atlas=(()=>{
     const left=cx-x/pixels,top=cy-y/pixels;
     const point=(lng,phi)=>{const [u,v]=world(lng,phi);return [(u-left)*pixels,(v-top)*pixels]};
     return {w,h,left,top,pixels,point};
-  }
-  function fit(w,h,west,south,east,north,pad=0){
-    const a=world(west,north),b=world(east,south);
-    const span=Math.min((w-2*pad)/(b[0]-a[0]),(h-2*pad)/(b[1]-a[1]));
-    return view(w,h,(west+east)/2,north,span,w/2,(h-(b[1]-a[1])*span)/2);
   }
   // Read a vector tile without a rendering library. Only the geographic
   // features needed for this map are retained. No code is loaded remotely.
@@ -436,8 +410,8 @@ const Atlas=(()=>{
   // only after stroking it, so the tile edges do not create false coastlines.
   function draw(ctx,list,mode){
     if(!list.length)return [];
-    const isLocal=mode==='street',detail=mode==='detail';
-    const width=isLocal?1:detail?.64:Math.min(1.22,Math.max(.57,list[0].side*2**(list[0].z-9)/177));
+    const isLocal=mode==='street';
+    const width=isLocal?1:Math.min(1.22,Math.max(.57,list[0].side*2**(list[0].z-9)/177));
     const names=[];
     for(const t of list){
       const layers=ready.get(t.key);
@@ -462,12 +436,12 @@ const Atlas=(()=>{
         if(trace(name)){ctx.lineWidth=size;ctx.strokeStyle=color;ctx.stroke()}
       }
       if(trace('wood',true)){ctx.fillStyle=isLocal?'#bad9c5':'#cfe4d6';ctx.fill()}
-      stroke('river','#6caabe',isLocal?5:detail?2.7:Math.max(1.1,1.6*width));
+      stroke('river','#6caabe',isLocal?5:Math.max(1.1,1.6*width));
       if(trace('water',true)){
-        ctx.fillStyle='#84bfd0';ctx.fill('nonzero');ctx.lineWidth=detail?1.3:.67;ctx.strokeStyle='#4a92aa';ctx.stroke()
+        ctx.fillStyle='#84bfd0';ctx.fill('nonzero');ctx.lineWidth=.67;ctx.strokeStyle='#4a92aa';ctx.stroke()
       }
       const ways=isLocal?[['street',8],['road',10],['main',12],['highway',14]]:
-        detail?[['road',1.65],['main',2.45],['highway',3.7]]:[['road',.95],['main',1.75],['highway',2.65]];
+        [['road',.95],['main',1.75],['highway',2.65]];
       for(const [name,size] of ways)stroke(name,isLocal?'#a7b9ae':'#b1bdaf',size*width+(isLocal?2:.85));
       for(const [name,size] of ways)stroke(name,name==='highway'?'#f9df9e':'#fffdf3',size*width);
       if(isLocal){
@@ -479,12 +453,12 @@ const Atlas=(()=>{
           }
         }
       }
-      if(!detail&&!isLocal){ctx.setLineDash([5,5]);stroke('border','#5b807d',1.25);ctx.setLineDash([])}
+      if(!isLocal){ctx.setLineDash([5,5]);stroke('border','#5b807d',1.25);ctx.setLineDash([])}
       ctx.restore()
     }
     return names
   }
-  return {view,fit,world,tiles,prepare,complete,draw,decode}
+  return {view,world,tiles,prepare,complete,draw,decode}
 })();
 </script>
 <script>/* Points, roads and water share one north-up, equal-scale projection.
@@ -873,7 +847,6 @@ function resize(){
   screenW=intro.clientWidth;screenH=intro.clientHeight;scene=sizeCanvas(intro);flakes=sizeCanvas(snow);
   snowflakes=Array.from({length:Math.min(165,Math.floor(screenW*screenH/6900)+38)},()=>({x:Math.random(),y:Math.random(),r:Math.random()**2*2.1+.55,speed:Math.random()*21+9,a:.18+Math.random()*.54}));
   mapLayout();lastZoom=-1;
-  if(panel.open&&$('body').className==='lakeDetail')drawLakes(lakeIndex);
   const h=$('heading'),ctx=sizeCanvas(h);calligraphy(ctx,3,1,h.clientWidth/2,h.clientWidth*.077,h.clientWidth*.985,null,1.6);
   particles=[];render()
 }
@@ -992,7 +965,6 @@ function scenery(){
   animateGift(clock-fly);
   if(clock>=show)drawPins();
   $('instruction').textContent=clock<show?'A $500 gift for the two of you':'Choose a star or candle';
-  $('lakes').hidden=clock<show||!!trip;
   if(trip)renderTrip();
   else if(parked>=0){
     const pt=markers[parked];placeCar(pt[0],pt[1])
@@ -1043,69 +1015,9 @@ function detail(i){
     <button class="back" id="back">Back to map</button>`);
   $('back').onclick=()=>panel.close()
 }
-// Inspect shorelines without burying them under the interactive destinations.
-let lakeIndex=0,lakeVersion=0;
-const lakeGroups=[
-  {bounds:[-89.513,42.925,-89.206,43.161],labels:[
-    ['Mendota',-89.41994,43.105,1,-1],['Monona',-89.36,43.06,1,0],
-    ['Waubesa',-89.32444,43.01306,-1,.05],['Kegonsa',-89.25365,42.96459,-1,.9]
-  ]},
-  {bounds:[-89.764,43.275,-89.413,43.472],labels:[
-    ['Lake Wisconsin',-89.60309,43.37102,-1,-1.5]
-  ]}
-];
-function lakeExplorer(){
-  if(panel.open||trip||clock<show)return;
-  openPanel('<h2 id="panelTitle">The lakes up close</h2>'+
-    '<div class="lakeTabs" role="group" aria-label="Map area"><button id="madisonLakes">Madison lakes</button><button id="lakeWI">Lake Wisconsin</button></div>'+
-    '<div class="lakeView"><canvas id="lakeCanvas" role="img"></canvas><div id="lakeStatus" role="status"></div></div>'+
-    '<div class="credits">'+$('credits').innerHTML+'</div>','lakeDetail');
-  $('madisonLakes').onclick=()=>drawLakes(0);
-  $('lakeWI').onclick=()=>drawLakes(1);
-  drawLakes(lakeIndex);
-}
-async function drawLakes(index){
-  const stamp=++lakeVersion;
-  lakeIndex=index;
-  const group=lakeGroups[index],canvas=$('lakeCanvas'),msg=$('lakeStatus');
-  const w=canvas.clientWidth,h=canvas.clientHeight;
-  if(!w||!h)return;
-  const c=sizeCanvas(canvas),camera=Atlas.fit(w,h,...group.bounds,Math.min(w,h)*.045);
-  const tiles=Atlas.tiles(camera,11);
-  $('madisonLakes').setAttribute('aria-pressed',String(index===0));
-  $('lakeWI').setAttribute('aria-pressed',String(index===1));
-  canvas.setAttribute('aria-label',index?'Lake Wisconsin and the Wisconsin River':'Lakes Mendota, Monona, Waubesa and Kegonsa along the Yahara River');
-  msg.hidden=false;msg.textContent='Loading the map…';
-  const ok=await Atlas.prepare(tiles);
-  if(!panel.open||stamp!==lakeVersion||$('body').className!=='lakeDetail')return;
-  c.fillStyle='#e6f0eb';c.fillRect(0,0,w,h);
-  Atlas.draw(c,tiles,'detail');
-  msg.hidden=ok;
-  if(!ok){
-    msg.innerHTML='<button id="reloadLakes">Map unavailable · Retry</button>';
-    $('reloadLakes').onclick=()=>drawLakes(index);return
-  }
-  const fs=clamp(Math.min(h,w)*.044,13,20);
-  c.font='italic bold '+fs+'px Georgia,serif';c.textBaseline='middle';c.lineCap='round';
-  for(const [name,lon,lat,sign,raise] of group.labels){
-    const [x,y]=camera.point(lon,lat);
-    const span=c.measureText(name).width;
-    const tx=clamp(x+sign*fs*(index?1.25:2.1),sign<0?span+9:9,sign<0?w-9:w-span-9);
-    const ty=clamp(y+raise*fs*2.5,fs,h-fs);
-    c.textAlign=sign<0?'right':'left';
-    c.beginPath();c.moveTo(x,y);c.lineTo(tx-sign*4,ty);
-    c.strokeStyle='#fffdf3';c.lineWidth=3;c.stroke();
-    c.strokeStyle='#255763';c.lineWidth=1.2;c.stroke();
-    c.beginPath();c.arc(x,y,2.9,0,Math.PI*2);c.fillStyle='#134b5c';c.fill();
-    c.lineWidth=1.1;c.strokeStyle='#fffdf4';c.stroke();
-    c.lineWidth=4;c.lineJoin='round';c.strokeText(name,tx,ty);c.fillText(name,tx,ty)
-  }
-}
-$('lakes').onclick=lakeExplorer;
 $('retryMap').onclick=refreshGeography;
 window.addEventListener('online',()=>{
   if(!$('retryMap').hidden)refreshGeography();
-  if(panel.open&&$('body').className==='lakeDetail')drawLakes(lakeIndex)
 });
 
 function directory(){
@@ -1125,8 +1037,7 @@ panel.addEventListener('click',event=>{
 panel.addEventListener('close',()=>{
   if(trip)return;
   render();
-  if($('body').className==='lakeDetail')$('lakes').focus({preventScroll:true});
-  else if(parked>=0)stops[parked].focus({preventScroll:true})
+  if(parked>=0)stops[parked].focus({preventScroll:true})
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.open&&clock<show)jumpToMap()});
 document.addEventListener('visibilitychange',()=>{prev=0});
